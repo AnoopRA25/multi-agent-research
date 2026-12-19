@@ -28,9 +28,9 @@ class RunStatusResponse(BaseModel):
 
 
 @router.get("")
-def get_runs():
+def get_runs(summary: bool = False):
     return {
-        "runs": list_research_runs(),
+        "runs": list_research_runs(summary=summary),
     }
 
 

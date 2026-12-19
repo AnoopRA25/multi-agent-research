@@ -1,7 +1,7 @@
 import time
 
 from backend.app.database.execution_repository import create_agent_execution
-from backend.app.services.llm import get_last_usage
+from backend.app.services.llm import get_last_usage, reset_usage
 
 
 def track_agent_execution(
@@ -11,6 +11,7 @@ def track_agent_execution(
     *args,
     **kwargs,
 ):
+    reset_usage()
     start_time = time.perf_counter()
 
     try:

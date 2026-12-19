@@ -56,7 +56,11 @@ def research(
     all_results = []
 
     for question in questions:
-        results = web_search(question)
+        try:
+            results = web_search(question)
+        except Exception:
+            # Preserve successful searches when one provider request fails.
+            continue
         all_results.extend(results)
 
     unique_results = []
@@ -82,6 +86,9 @@ def research(
                 "snippet": result.get("snippet", "").strip(),
             }
         )
+
+    if not unique_results:
+        raise RuntimeError("No usable web sources found. Try a more specific question or retry later.")
 
     context = "\n\n".join(
         [
@@ -116,4 +123,4 @@ Provide a concise but useful research answer.
 """
 
     answer = generate_answer(prompt)
-    return answer, unique_results
+    return answer.text, unique_results

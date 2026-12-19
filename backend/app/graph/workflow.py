@@ -15,6 +15,7 @@ class ResearchState(TypedDict, total=False):
     run_id: int
     query: str
     research_questions: list[str]
+    research_summary: str
     sources: list[dict]
     analysis: str
     report: str
@@ -36,7 +37,7 @@ def planner_node(state: ResearchState) -> ResearchState:
 
 
 def researcher_node(state: ResearchState) -> ResearchState:
-    _, sources = track_agent_execution(
+    summary, sources = track_agent_execution(
         run_id=state["run_id"],
         agent_name="researcher",
         function=research,
@@ -45,6 +46,7 @@ def researcher_node(state: ResearchState) -> ResearchState:
     )
 
     return {
+        "research_summary": summary,
         "sources": sources
     }
 
@@ -57,6 +59,7 @@ def analyst_node(state: ResearchState) -> ResearchState:
         query=state["query"],
         research_questions=state["research_questions"],
         sources=state["sources"],
+        summary=state.get("research_summary", ""),
     )
 
     return {
