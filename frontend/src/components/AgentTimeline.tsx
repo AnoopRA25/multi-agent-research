@@ -25,23 +25,16 @@ const agentIcons: Record<string, string> = {
   revision_writer: "↻",
 };
 
-export default function AgentTimeline({
-  executions,
-}: AgentTimelineProps) {
+export default function AgentTimeline({ executions }: AgentTimelineProps) {
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (
-      !containerRef.current ||
-      executions.length === 0
-    ) {
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    if (!containerRef.current || executions.length === 0) {
       return;
     }
 
-    const items =
-      containerRef.current.querySelectorAll(
-        ".agent-step",
-      );
+    const items = containerRef.current.querySelectorAll(".agent-step");
 
     animate(items, {
       opacity: [0, 1],
@@ -57,84 +50,56 @@ export default function AgentTimeline({
   }
 
   return (
-    <section
-      ref={containerRef}
-      className="agent-timeline"
-    >
+    <section ref={containerRef} className="agent-timeline">
       <div className="timeline-header">
         <div>
-          <span className="section-eyebrow">
-            AGENT ACTIVITY
-          </span>
+          <span className="section-eyebrow">AGENT ACTIVITY</span>
 
-          <h2>
-            Research Pipeline
-          </h2>
+          <h2>Research Pipeline</h2>
         </div>
 
-        <span className="agent-count">
-          {executions.length} agents
-        </span>
+        <span className="agent-count">{executions.length} {executions.length === 1 ? "step" : "steps"}</span>
       </div>
 
       <div className="timeline-list">
-        {executions.map(
-          (execution, index) => {
-            const label =
-              agentLabels[
-                execution.agent_name
-              ] ?? execution.agent_name;
+        {executions.map((execution, index) => {
+          const label =
+            agentLabels[execution.agent_name] ?? execution.agent_name;
 
-            const icon =
-              agentIcons[
-                execution.agent_name
-              ] ?? "•";
+          const icon = agentIcons[execution.agent_name] ?? "•";
 
-            return (
-              <div
-                className="agent-step"
-                key={execution.id}
-              >
-                <div className="agent-icon">
-                  {icon}
+          return (
+            <div className="agent-step" key={execution.id}>
+              <div className="agent-icon">{icon}</div>
+
+              <div className="agent-info">
+                <div className="agent-name">{label}</div>
+
+                <div className="agent-meta">
+                  {execution.status}
+
+                  {execution.latency_ms !== null && (
+                    <>
+                      {" · "}
+                      {Math.round(execution.latency_ms)}
+                      ms
+                    </>
+                  )}
                 </div>
-
-                <div className="agent-info">
-                  <div className="agent-name">
-                    {label}
-                  </div>
-
-                  <div className="agent-meta">
-                    {execution.status}
-
-                    {execution.latency_ms !==
-                      null && (
-                      <>
-                        {" · "}
-                        {Math.round(
-                          execution.latency_ms,
-                        )}
-                        ms
-                      </>
-                    )}
-                  </div>
-                </div>
-
-                {execution.output_tokens !==
-                  null && (
-                  <div className="agent-tokens">
-                    {execution.output_tokens} tokens
-                  </div>
-                )}
-
-                {index <
-                  executions.length - 1 && (
-                  <div className="timeline-line" />
-                )}
               </div>
-            );
-          },
-        )}
+
+              {execution.output_tokens !== null && (
+                <div className="agent-tokens">
+                  {execution.output_tokens} output tokens
+                </div>
+              )}
+
+              {index < executions.length - 1 && (
+                <div className="timeline-line" />
+              )}
+            </div>
+          );
+        })}
       </div>
     </section>
   );
