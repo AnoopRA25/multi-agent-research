@@ -1,3 +1,6 @@
+from pathlib import Path
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -51,3 +54,12 @@ def health():
             "configured": bool(settings.gemini_api_key),
         },
     }
+
+# Keep the existing JSON root and docs available alongside the built UI.
+frontend = Path(__file__).resolve().parents[2] / "frontend" / "dist"
+if (frontend / "index.html").is_file() and (frontend / "assets").is_dir():
+    app.mount("/assets", StaticFiles(directory=frontend / "assets"), name="assets")
+
+    @app.get("/workspace", include_in_schema=False)
+    def workspace():
+        return FileResponse(frontend / "index.html", headers={"Cache-Control": "no-cache"})

@@ -28,6 +28,7 @@ export default function Dashboard() {
   const [run, setRun] = useState<RunResponse | null>(null);
   const [sources, setSources] = useState<ResearchSource[]>([]);
   const [steps, setSteps] = useState<AgentExecution[]>([]);
+  const [review, setReview] = useState("");
   const [score, setScore] = useState<Evaluation | null>(null);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -64,6 +65,7 @@ export default function Dashboard() {
     setRun(null);
     setSteps([]);
     setScore(null);
+    setReview("");
     setSources([]);
     setError("");
     window.scrollTo(0, 0);
@@ -120,9 +122,17 @@ export default function Dashboard() {
             });
           void getEvaluation(id)
             .then((data) => {
-              if (active) setScore(data);
+              if (active) {
+                setScore(data);
+                if (!data)
+                  setReview(
+                    "No saved score. Evaluation requires a matching dataset question.",
+                  );
+              }
             })
-            .catch(() => {});
+            .catch(() => {
+              if (active) setReview("Evaluation unavailable.");
+            });
         }
       } catch {
         if (active)
@@ -219,6 +229,36 @@ export default function Dashboard() {
                   <>
                     <ReportViewer report={run.report} critique={run.critique} />
                     <EvaluationPanel evaluation={score} />
+                    {!score && review && (
+                      <section className="evaluation-panel">
+                        <h2>Research quality</h2>
+                        <p role="status">{review}</p>
+                        <button
+                          className="new"
+                          disabled={review === "Evaluating…"}
+                          onClick={async () => {
+                            const version = request.current;
+                            setReview("Evaluating…");
+                            try {
+                              const data = await getEvaluation(
+                                run.run_id,
+                                true,
+                              );
+                              if (version === request.current) setScore(data);
+                            } catch (e) {
+                              if (version === request.current)
+                                setReview(
+                                  e instanceof Error
+                                    ? e.message
+                                    : "Evaluation unavailable.",
+                                );
+                            }
+                          }}
+                        >
+                          Evaluate report
+                        </button>
+                      </section>
+                    )}
                   </>
                 ) : run.status === "failed" ? (
                   <p role="alert">{run.critique || "Research failed."}</p>
