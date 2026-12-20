@@ -17,6 +17,7 @@ export default function ReportViewer({ report, critique }: ReportViewerProps) {
         </div>
 
         <div className="report-badge">
+          <button type="button" onClick={() => window.print()}>Print / PDF</button>
           <a
             download="research-report.md"
             href={`data:text/markdown;charset=utf-8,${encodeURIComponent(report)}`}

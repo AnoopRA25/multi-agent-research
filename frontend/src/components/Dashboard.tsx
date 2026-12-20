@@ -261,7 +261,12 @@ export default function Dashboard() {
                     )}
                   </>
                 ) : run.status === "failed" ? (
-                  <p role="alert">{run.critique || "Research failed."}</p>
+                  <section>
+                    <p role="alert">{run.critique || "Research failed."}</p>
+                    <button className="primary" disabled={saving} onClick={() => submit(run.query)}>
+                      {saving ? "Starting…" : "Retry as new run"}
+                    </button>
+                  </section>
                 ) : (
                   <p role="status">Research {run.status}…</p>
                 )}

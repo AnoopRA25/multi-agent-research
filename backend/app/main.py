@@ -1,3 +1,5 @@
+from contextlib import asynccontextmanager, closing
+from backend.app.database.database import get_connection
 from pathlib import Path
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -10,7 +12,20 @@ from backend.app.api.evaluation import router as evaluation_router
 from backend.app.config import settings
 
 
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # This local app runs one server process. Its in-memory jobs cannot survive a restart.
+    with closing(get_connection()) as connection, connection:
+        connection.execute(
+            "UPDATE research_runs SET status='failed', critique=? "
+            "WHERE status IN ('queued','running')",
+            ("Server restarted before completion. Retry to start a new run.",),
+        )
+    yield
+
+
 app = FastAPI(
+    lifespan=lifespan,
     title=settings.app_name,
     version="0.1.0",
     description="Multi-Agent Research and Report Generation System",

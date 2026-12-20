@@ -702,3 +702,28 @@ pre {
     font-size: 12px;
   }
 }
+
+.report-badge {display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.report-viewer-header {flex-wrap:wrap}
+.report-badge button {border:1px solid var(--line);border-radius:30px;padding:9px 14px}
+@media print {
+  @page { margin: 16mm; }
+  :root { color-scheme: light; }
+  *, *::before, *::after {
+    color:black !important; background:none !important; box-shadow:none !important;
+    animation:none !important; transform:none !important; opacity:1 !important;
+  }
+  nav, footer, .sky, .result > button, .result > header, .report-viewer-header,
+  .agent-timeline, .evaluation-panel, .critique-panel, .source-icon {display:none !important}
+  main, .result, .report-viewer, .sources-section, .report-content {
+    width:100%; padding:0; margin:0; overflow:visible; border:0;
+  }
+  .report-content {font-size:11pt;line-height:1.5}
+  .report-content table {width:100%;table-layout:fixed}
+  .report-content td, .report-content th {border:1px solid #aaa;padding:4px}
+  h1,h2,h3 {break-after:avoid}
+  .source-grid,.source-card,.source-card p {display:block}
+  .source-card {padding:8px 0;break-inside:avoid}
+  .source-link {display:block;font-size:0}
+  .source-link::after {content:attr(href);font-size:10pt;overflow-wrap:anywhere}
+}

@@ -3,14 +3,24 @@ from contextvars import ContextVar
 from typing import NamedTuple
 
 from google import genai
-from google.genai import errors
+from google.genai import errors, types
+from httpx import TimeoutException
 
 from backend.app.config import settings
 
 
 @lru_cache(maxsize=1)
 def get_client():
-    return genai.Client(api_key=settings.gemini_api_key)
+    return genai.Client(
+        api_key=settings.gemini_api_key,
+        http_options=types.HttpOptions(
+            timeout=60_000,
+            retry_options=types.HttpRetryOptions(
+                attempts=2, initial_delay=1, max_delay=5,
+                http_status_codes=[500, 502, 503, 504],
+            ),
+        ),
+    )
 
 
 _last_usage = ContextVar("last_usage", default=(0, 0))
@@ -48,6 +58,9 @@ def generate_answer(prompt: str) -> LLMResult:
             input_tokens=inputs,
             output_tokens=outputs,
         )
+
+    except TimeoutException as exc:
+        raise RuntimeError("Gemini timed out. Please retry later.") from exc
 
     except errors.ClientError as exc:
         if exc.code == 429:
