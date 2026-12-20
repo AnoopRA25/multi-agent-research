@@ -1,8 +1,9 @@
+import os
 import sqlite3
 from pathlib import Path
 
 
-DATABASE_DIR = Path(__file__).resolve().parents[2] / "data"
+DATABASE_DIR = Path(os.environ.get("RESEARCHAI_DATA", Path(__file__).resolve().parents[2] / "data"))
 DATABASE_DIR.mkdir(parents=True, exist_ok=True)
 
 DATABASE_PATH = DATABASE_DIR / "research.db"
