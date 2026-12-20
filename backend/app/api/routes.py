@@ -1,4 +1,8 @@
+import logging
 import time
+
+from backend.app.database.source_repository import create_research_sources
+from backend.app.evaluation.batch_evaluator import evaluate_runs
 
 from fastapi import APIRouter, BackgroundTasks
 
@@ -29,11 +33,6 @@ def run_research_job(run_id: int, query: str) -> None:
     )
 
     try:
-        # Test-only failure condition.
-        # This does NOT call Gemini.
-        # if query == "__TEST_FAILURE__":
-        #     raise RuntimeError("Intentional test failure")
-
         initial_state = {
             "run_id": run_id,
             "query": query,
@@ -41,6 +40,10 @@ def run_research_job(run_id: int, query: str) -> None:
         }
 
         final_state = research_graph.invoke(initial_state)
+        if not final_state["report"].strip():
+            raise RuntimeError("The writer returned an empty report.")
+        if final_state.get("sources"):
+            create_research_sources(run_id, final_state["sources"])
 
         latency_ms = (time.perf_counter() - start_time) * 1000
 
@@ -53,15 +56,22 @@ def run_research_job(run_id: int, query: str) -> None:
         )
 
     except Exception as exc:
+        logging.exception("Research run %s failed", run_id)
         latency_ms = (time.perf_counter() - start_time) * 1000
 
         update_research_run(
             run_id=run_id,
             report="",
-            critique=str(exc),
+            critique=str(exc) if isinstance(exc, RuntimeError) else "Research failed. Check the server logs.",
             latency_ms=round(latency_ms, 2),
             status="failed",
         )
+    else:
+        # Evaluation is optional and must never erase a completed report.
+        try:
+            evaluate_runs([run_id])
+        except Exception:
+            logging.exception("Evaluation failed for run %s", run_id)
 
 
 @router.post("/query", response_model=JobResponse)

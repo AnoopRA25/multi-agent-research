@@ -42,7 +42,11 @@ def test_successful_job_lifecycle(monkeypatch):
     assert run["critique"] == "VERDICT: PASS"
 
 
-def test_failed_job_lifecycle():
+def test_failed_job_lifecycle(monkeypatch):
+    def fail(state):
+        raise RuntimeError("Intentional test failure")
+
+    monkeypatch.setattr("backend.app.api.routes.research_graph.invoke", fail)
     run_id = create_research_run(
         query="__TEST_FAILURE__",
         report="",

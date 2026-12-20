@@ -1,6 +1,6 @@
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
 
 
 RunStatus = Literal[
@@ -12,6 +12,7 @@ RunStatus = Literal[
 
 
 class QueryRequest(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
     query: str = Field(
         ...,
         min_length=3,

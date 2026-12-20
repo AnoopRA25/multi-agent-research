@@ -5,7 +5,7 @@ from backend.app.main import app
 client = TestClient(app)
 
 
-def test_get_run_executions():
+def test_get_run_executions(saved_run):
     response = client.get("/runs/1/executions")
 
     assert response.status_code == 200
@@ -17,7 +17,7 @@ def test_get_run_executions():
     assert isinstance(data["executions"], list)
 
 
-def test_get_run_executions_contains_planner():
+def test_get_run_executions_contains_planner(saved_run):
     response = client.get("/runs/1/executions")
 
     assert response.status_code == 200

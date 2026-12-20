@@ -16,14 +16,14 @@ def test_list_runs():
     assert isinstance(data["runs"], list)
 
 
-def test_get_existing_run():
+def test_get_existing_run(saved_run):
     response = client.get("/runs/1")
 
     assert response.status_code == 200
 
     data = response.json()
 
-    assert data["id"] == 1
+    assert data["run_id"] == 1
     assert data["query"] == "Test research query"
     assert data["report"] == "Test report"
     assert data["critique"] == "PASS"

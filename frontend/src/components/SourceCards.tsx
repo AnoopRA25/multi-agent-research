@@ -1,4 +1,3 @@
-
 import { useEffect, useRef } from "react";
 import { animate } from "animejs";
 
@@ -12,10 +11,7 @@ function getValidHttpUrl(value: string): URL | null {
   try {
     const parsed = new URL(value);
 
-    if (
-      parsed.protocol !== "https:" &&
-      parsed.protocol !== "http:"
-    ) {
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
       return null;
     }
 
@@ -25,18 +21,16 @@ function getValidHttpUrl(value: string): URL | null {
   }
 }
 
-export default function SourceCards({
-  sources,
-}: SourceCardsProps) {
+export default function SourceCards({ sources }: SourceCardsProps) {
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
     if (!containerRef.current || sources.length === 0) {
       return;
     }
 
-    const cards =
-      containerRef.current.querySelectorAll(".source-card");
+    const cards = containerRef.current.querySelectorAll(".source-card");
 
     animate(cards, {
       opacity: [0, 1],
@@ -52,21 +46,16 @@ export default function SourceCards({
   }
 
   return (
-    <section
-      ref={containerRef}
-      className="sources-section"
-    >
+    <section ref={containerRef} className="sources-section">
       <div className="sources-header">
         <div>
-          <span className="section-eyebrow">
-            RESEARCH EVIDENCE
-          </span>
+          <span className="section-eyebrow">RESEARCH EVIDENCE</span>
 
           <h2>Sources</h2>
         </div>
 
         <span className="source-count">
-          {sources.length} sources
+          {sources.length} {sources.length === 1 ? "source" : "sources"}
         </span>
       </div>
 
@@ -75,14 +64,9 @@ export default function SourceCards({
           const url = getValidHttpUrl(source.url);
 
           return (
-            <article
-              key={source.id}
-              className="source-card"
-            >
+            <article key={source.id} className="source-card">
               <div className="source-card-top">
-                <span className="source-icon">
-                  ↗
-                </span>
+                <span className="source-icon">↗</span>
 
                 <span className="source-domain">
                   {url ? url.hostname : "Invalid source URL"}
@@ -91,9 +75,7 @@ export default function SourceCards({
 
               <h3>{source.title || "Untitled source"}</h3>
 
-              <p>
-                {source.snippet || "No source summary available."}
-              </p>
+              <p>{source.snippet || "No source summary available."}</p>
 
               {url ? (
                 <a
@@ -105,9 +87,7 @@ export default function SourceCards({
                   Open source <span>→</span>
                 </a>
               ) : (
-                <span className="source-link">
-                  Source link unavailable
-                </span>
+                <span className="source-link">Source link unavailable</span>
               )}
             </article>
           );

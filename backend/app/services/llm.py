@@ -1,25 +1,37 @@
+from functools import lru_cache
+from contextvars import ContextVar
 from typing import NamedTuple
 
 from google import genai
-from google.genai import errors
+from google.genai import errors, types
+from httpx import TimeoutException
 
 from backend.app.config import settings
 
 
-client = genai.Client(api_key=settings.gemini_api_key)
+@lru_cache(maxsize=1)
+def get_client():
+    return genai.Client(
+        api_key=settings.gemini_api_key,
+        http_options=types.HttpOptions(
+            timeout=60_000,
+            retry_options=types.HttpRetryOptions(
+                attempts=2, initial_delay=1, max_delay=5,
+                http_status_codes=[500, 502, 503, 504],
+            ),
+        ),
+    )
 
 
-_last_usage = {
-    "input_tokens": 0,
-    "output_tokens": 0,
-}
+_last_usage = ContextVar("last_usage", default=(0, 0))
+
+
+def reset_usage() -> None:
+    _last_usage.set((0, 0))
 
 
 def get_last_usage() -> tuple[int, int]:
-    return (
-        _last_usage["input_tokens"],
-        _last_usage["output_tokens"],
-    )
+    return _last_usage.get()
 
 
 class LLMResult(NamedTuple):
@@ -30,21 +42,25 @@ class LLMResult(NamedTuple):
 
 def generate_answer(prompt: str) -> LLMResult:
     try:
-        response = client.models.generate_content(
+        response = get_client().models.generate_content(
             model=settings.llm_model,
             contents=prompt,
         )
 
         usage = response.usage_metadata
 
-        _last_usage["input_tokens"] = usage.prompt_token_count or 0
-        _last_usage["output_tokens"] = usage.candidates_token_count or 0
+        inputs = getattr(usage, "prompt_token_count", None) or 0
+        outputs = getattr(usage, "candidates_token_count", None) or 0
+        _last_usage.set((inputs, outputs))
 
         return LLMResult(
             text=response.text or "",
-            input_tokens=usage.prompt_token_count or 0,
-            output_tokens=usage.candidates_token_count or 0,
+            input_tokens=inputs,
+            output_tokens=outputs,
         )
+
+    except TimeoutException as exc:
+        raise RuntimeError("Gemini timed out. Please retry later.") from exc
 
     except errors.ClientError as exc:
         if exc.code == 429:
@@ -54,7 +70,7 @@ def generate_answer(prompt: str) -> LLMResult:
             ) from exc
 
         raise RuntimeError(
-            f"Gemini API client request failed: {exc}"
+            f"Gemini request rejected ({exc.code}). Check the configured model and key."
         ) from exc
 
     except errors.ServerError as exc:
@@ -65,5 +81,5 @@ def generate_answer(prompt: str) -> LLMResult:
             ) from exc
 
         raise RuntimeError(
-            f"Gemini API server request failed: {exc}"
+            "Gemini server error. Try again later."
         ) from exc

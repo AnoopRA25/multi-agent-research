@@ -1,111 +1,80 @@
-import { useEffect, useRef, useState } from "react";
-import { animate } from "animejs";
-
-interface ResearchInputProps {
-  onSubmit: (query: string) => void;
-  loading?: boolean;
-}
-
+import { useRef, useState } from "react";
+import { Icon } from "./Artwork";
+const examples = [
+  ["Generative AI", "What are the major applications of generative AI?"],
+  [
+    "Cloud computing",
+    "What are the benefits and limitations of cloud computing?",
+  ],
+  [
+    "5G vs 4G",
+    "How is 5G different from 4G in terms of capabilities and applications?",
+  ],
+];
 export default function ResearchInput({
   onSubmit,
-  loading = false,
-}: ResearchInputProps) {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const buttonRef = useRef<HTMLButtonElement>(null);
-
+  loading,
+}: {
+  onSubmit: (query: string) => void;
+  loading: boolean;
+}) {
   const [query, setQuery] = useState("");
-
-  useEffect(() => {
-    if (!containerRef.current) {
-      return;
-    }
-
-    animate(containerRef.current, {
-      opacity: [0, 1],
-      translateY: [30, 0],
-      duration: 900,
-      ease: "outExpo",
-    });
-  }, []);
-
-  const handleSubmit = () => {
-    const trimmedQuery = query.trim();
-
-    if (!trimmedQuery || loading) {
-      return;
-    }
-
-    onSubmit(trimmedQuery);
-  };
-
-  const handleButtonEnter = () => {
-    if (!buttonRef.current || loading) {
-      return;
-    }
-
-    animate(buttonRef.current, {
-      scale: 1.04,
-      duration: 250,
-      ease: "outQuad",
-    });
-  };
-
-  const handleButtonLeave = () => {
-    if (!buttonRef.current || loading) {
-      return;
-    }
-
-    animate(buttonRef.current, {
-      scale: 1,
-      duration: 250,
-      ease: "outQuad",
-    });
-  };
-
+  const field = useRef<HTMLTextAreaElement>(null);
   return (
-    <div ref={containerRef} className="research-input-container">
-      <div className="research-input-glow" />
-
-      <div className="research-input-card">
-        <div className="research-input-header">
-          <span className="research-input-icon">✦</span>
-
-          <div>
-            <h2>What do you want to research?</h2>
-            <p>
-              Ask a question and let the research agents investigate it.
-            </p>
-          </div>
-        </div>
-
+    <>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (query.trim() && !loading) onSubmit(query.trim());
+        }}
+      >
         <textarea
+          ref={field}
           value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder="Example: What are the latest applications of AI in healthcare?"
-          rows={4}
+          onChange={(e) => setQuery(e.target.value)}
+          aria-label="Research question"
+          placeholder="Ask a research question…"
+          rows={3}
           disabled={loading}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && (e.ctrlKey || e.metaKey))
+              e.currentTarget.form?.requestSubmit();
+          }}
         />
-
-        <div className="research-input-footer">
+        <div className="tools">
           <span>
-            {query.length > 0
-              ? `${query.length} characters`
-              : "Enter a research question"}
+            <Icon name="spark" />
+            Multi-agent research
           </span>
-
           <button
-            ref={buttonRef}
-            type="button"
-            onClick={handleSubmit}
-            onMouseEnter={handleButtonEnter}
-            onMouseLeave={handleButtonLeave}
-            disabled={loading || !query.trim()}
+            className="primary"
+            disabled={loading}
+            aria-disabled={!query.trim()}
+            onClick={() => {
+              if (!query.trim()) field.current?.focus();
+            }}
           >
-            {loading ? "Researching..." : "Start Research"}
-            <span>→</span>
+            {loading ? "Starting…" : "Start research"}
+            <Icon name="arrow" />
           </button>
         </div>
+      </form>
+      <div className="examples">
+        Try asking about{" "}
+        {examples.map(([label, q]) => (
+          <button
+            key={label}
+            disabled={loading}
+            onClick={() => {
+              setQuery(q);
+              field.current?.focus();
+            }}
+          >
+            {label}
+            <Icon name="up" />
+          </button>
+        ))}
       </div>
-    </div>
+    </>
   );
 }

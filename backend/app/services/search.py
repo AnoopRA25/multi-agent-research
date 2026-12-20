@@ -4,7 +4,7 @@ from backend.app.config import settings
 
 
 def web_search(query: str) -> list[dict]:
-    results = DDGS().text(
+    results = DDGS(timeout=12).text(
         query,
         max_results=settings.max_search_results,
     )

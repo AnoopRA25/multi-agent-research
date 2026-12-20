@@ -97,10 +97,15 @@ def get_research_run(run_id: int) -> dict | None:
         connection.close()
 
 
-def list_research_runs(limit: int = 20) -> list[dict]:
+def list_research_runs(limit: int = 20, *, summary: bool = False) -> list[dict]:
     connection = get_connection()
 
     try:
+        if summary:
+            return [dict(row) for row in connection.execute(
+                "SELECT id, query, latency_ms, status, created_at "
+                "FROM research_runs ORDER BY id DESC"
+            )]
         rows = connection.execute(
             """
             SELECT

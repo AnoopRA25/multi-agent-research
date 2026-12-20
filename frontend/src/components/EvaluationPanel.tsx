@@ -14,27 +14,15 @@ interface EvaluationPanelProps {
   evaluation: Evaluation | null;
 }
 
-function ScoreCard({
-  label,
-  score,
-}: {
-  label: string;
-  score: number;
-}) {
-  const percentage = Math.min(
-    Math.max(score * 10, 0),
-    100,
-  );
+function ScoreCard({ label, score }: { label: string; score: number }) {
+  const percentage = Math.min(Math.max(score * 10, 0), 100);
 
   return (
     <div className="evaluation-score-card">
-
       <div className="evaluation-score-top">
         <span>{label}</span>
 
-        <strong>
-          {score.toFixed(1)}
-        </strong>
+        <strong>{score.toFixed(1)}</strong>
       </div>
 
       <div className="evaluation-score-bar">
@@ -46,22 +34,16 @@ function ScoreCard({
         />
       </div>
 
-      <span className="evaluation-score-max">
-        / 10
-      </span>
-
+      <span className="evaluation-score-max">/ 10</span>
     </div>
   );
 }
 
-
-export default function EvaluationPanel({
-  evaluation,
-}: EvaluationPanelProps) {
-  const panelRef =
-    useRef<HTMLDivElement>(null);
+export default function EvaluationPanel({ evaluation }: EvaluationPanelProps) {
+  const panelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
     if (!panelRef.current || !evaluation) {
       return;
     }
@@ -74,97 +56,55 @@ export default function EvaluationPanel({
     });
   }, [evaluation]);
 
-
   if (!evaluation) {
     return null;
   }
 
-
   return (
-    <section
-      ref={panelRef}
-      className="evaluation-panel"
-    >
-
+    <section ref={panelRef} className="evaluation-panel">
       <div className="evaluation-header">
-
         <div>
-          <span className="section-eyebrow">
-            AI QUALITY EVALUATION
-          </span>
+          <span className="section-eyebrow">RULE-BASED CHECKS</span>
 
-          <h2>
-            Research Quality
-          </h2>
+          <h2>Research Quality</h2>
         </div>
-
 
         <div className="evaluation-overall">
+          <span>Overall</span>
 
-          <span>
-            Overall
-          </span>
+          <strong>{evaluation.overall_score.toFixed(1)}</strong>
 
-          <strong>
-            {evaluation.overall_score.toFixed(1)}
-          </strong>
-
-          <small>
-            / 10
-          </small>
-
+          <small>/ 10</small>
         </div>
-
       </div>
 
-
       <div className="evaluation-grid">
+        <ScoreCard label="Relevance" score={evaluation.relevance_score} />
+
+        <ScoreCard label="Completeness" score={evaluation.completeness_score} />
 
         <ScoreCard
-          label="Relevance"
-          score={evaluation.relevance_score}
-        />
-
-        <ScoreCard
-          label="Completeness"
-          score={evaluation.completeness_score}
-        />
-
-        <ScoreCard
-          label="Evidence"
+          label="Evidence language"
           score={evaluation.evidence_score}
         />
 
         <ScoreCard
-          label="Factuality"
+          label="Uncertainty language"
           score={evaluation.factuality_score}
         />
-
       </div>
-
 
       {evaluation.feedback && (
         <div className="evaluation-feedback">
-
-          <div className="evaluation-feedback-icon">
-            ✓
-          </div>
+          <div className="evaluation-feedback-icon">i</div>
 
           <div>
+            <span className="section-eyebrow">EVALUATOR FEEDBACK</span>
 
-            <span className="section-eyebrow">
-              EVALUATOR FEEDBACK
-            </span>
-
-            <p>
-              {evaluation.feedback}
-            </p>
-
+            <p>{evaluation.feedback}</p>
           </div>
-
         </div>
       )}
-
     </section>
   );
 }

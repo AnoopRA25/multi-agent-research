@@ -1,96 +1,95 @@
-import { useEffect, useRef } from "react";
-import { animate } from "animejs";
-
+import { useState } from "react";
 import type { ResearchRunSummary } from "../services/api";
-
-interface HistoryPanelProps {
+import { Icon } from "./Artwork";
+type Props = {
   runs: ResearchRunSummary[];
-  onSelect: (runId: number) => void;
-}
-
+  full: boolean;
+  open: () => void;
+  onSelect: (id: number) => void;
+  connection: string;
+};
 export default function HistoryPanel({
   runs,
+  full,
+  open,
   onSelect,
-}: HistoryPanelProps) {
-  const panelRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!panelRef.current || runs.length === 0) {
-      return;
-    }
-
-    const items =
-      panelRef.current.querySelectorAll(
-        ".history-item",
-      );
-
-    animate(items, {
-      opacity: [0, 1],
-      translateX: [-15, 0],
-      delay: 100,
-      duration: 450,
-      ease: "outExpo",
-    });
-  }, [runs]);
-
-  if (runs.length === 0) {
-    return null;
-  }
-
+  connection,
+}: Props) {
+  const [term, setTerm] = useState("");
+  const [status, setStatus] = useState("all");
+  const rows = full
+    ? runs.filter(
+        (r) =>
+          (status === "all" || r.status === status) &&
+          `#${r.id} ${r.query}`
+            .toLowerCase()
+            .includes(term.trim().toLowerCase()),
+      )
+    : runs.slice(0, 4);
   return (
-    <section
-      ref={panelRef}
-      className="history-panel"
-    >
-      <div className="history-header">
-        <div>
-          <span className="section-eyebrow">
-            RESEARCH HISTORY
-          </span>
-
-          <h2>Previous Research</h2>
-        </div>
-
-        <span className="history-count">
-          {runs.length} runs
-        </span>
-      </div>
-
-      <div className="history-list">
-        {runs.map((run) => (
-          <button
-            key={run.id}
-            type="button"
-            className="history-item"
-            onClick={() => onSelect(run.id)}
+    <section className="history">
+      <header>
+        <h2>
+          <Icon name="history" />
+          {full ? "Research history" : "Recent research"}
+        </h2>
+        {!full && (
+          <button onClick={open}>
+            View history <Icon name="arrow" />
+          </button>
+        )}
+      </header>
+      {full && (
+        <div className="filter">
+          <Icon name="search" />
+          <input
+            type="search"
+            placeholder={`Search ${runs.length} loaded runs`}
+            aria-label="Search loaded runs"
+            value={term}
+            onChange={(e) => setTerm(e.target.value)}
+          />
+          <select
+            aria-label="Filter by status"
+            value={status}
+            onChange={(e) => setStatus(e.target.value)}
           >
-            <div className="history-item-icon">
-              ✦
-            </div>
-
-            <div className="history-item-content">
-              <div className="history-query">
-                {run.query}
-              </div>
-
-              <div className="history-meta">
-                <span
-                  className={`history-status ${run.status}`}
-                >
-                  {run.status}
-                </span>
-
-                <span>
-                  Run #{run.id}
-                </span>
-              </div>
-            </div>
-
-            <span className="history-arrow">
-              →
+            {["all", "completed", "queued", "running", "failed"].map((s) => (
+              <option key={s} value={s}>
+                {s === "all" ? "All statuses" : s}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+      <div className="list">
+        {rows.map((r) => (
+          <button className="row" key={r.id} onClick={() => onSelect(r.id)}>
+            <span className="doc">
+              <Icon name="file" />
             </span>
+            <span className="question">
+              {r.query}
+              <small>
+                Run #{r.id}
+                {r.created_at && "   ·   " + r.created_at.slice(0, 10)}
+              </small>
+            </span>
+            <span className={"pill " + r.status}>{r.status}</span>
+            <Icon name="arrow" />
           </button>
         ))}
+        {!rows.length && (
+          <p className="empty">
+            {connection === "Offline"
+              ? "Cannot load history. Check the API connection."
+              : connection === "Connecting"
+                ? "Loading research…"
+                : runs.length
+                  ? "No matching runs in the loaded history."
+                  : "Your research will appear here."}
+          </p>
+        )}
       </div>
     </section>
   );

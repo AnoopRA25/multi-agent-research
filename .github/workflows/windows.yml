@@ -1,0 +1,40 @@
+name: Windows executable
+on:
+  workflow_dispatch:
+  push:
+    branches: [ui/red-noir-workspace]
+    paths-ignore: ["**.md"]
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --prefix frontend
+      - run: npm run build --prefix frontend
+      - run: python -m pip install -r backend/requirements.txt pyinstaller
+      - run: >
+          python -m PyInstaller --onefile --clean --name ResearchAI
+          --add-data "frontend/dist:frontend/dist"
+          --add-data "evaluation/datasets:evaluation/datasets"
+          --collect-all ddgs --collect-all langgraph
+          --collect-all google.genai --collect-all langchain_core
+          --copy-metadata langgraph --copy-metadata google-genai
+          --copy-metadata langchain-core --collect-all primp
+          --hidden-import uvicorn.protocols.http.h11_impl
+          --hidden-import uvicorn.lifespan.on desktop.py
+      - run: .\dist\ResearchAI.exe --check
+      - run: Get-FileHash dist/ResearchAI.exe | Format-List
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ResearchAI-Windows-x64
+          path: dist/ResearchAI.exe
+          if-no-files-found: error
