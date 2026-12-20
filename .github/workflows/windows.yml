@@ -3,6 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [ui/red-noir-workspace]
+    paths-ignore: ["**.md"]
 permissions:
   contents: read
 jobs:

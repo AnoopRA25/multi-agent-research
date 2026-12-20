@@ -74,3 +74,13 @@ Tests use a temporary database and simulated provider responses. A live run need
 ## Local operation
 
 Keep the app on loopback. It has no user authentication. Back up backend/data/research.db while the server is stopped. Older reports may lack stored sources. Background tasks run inside the server process. Run only one server process per database. On startup, interrupted jobs are marked failed. Use Retry as new run to resubmit the question. This consumes quota. Gemini requests use a 60-second timeout and up to two attempts for transient server errors. Use Print / PDF and select Save as PDF to export a report with source links. Check the server terminal on failures and submit again only when needed. If no sources are available, try a narrower question or check network access.
+
+## Windows executable
+
+Download the ResearchAI-Windows-x64 artifact from a successful [Windows executable build](https://github.com/AnoopRA25/multi-agent-research/actions/workflows/windows.yml). Extract the ZIP and double-click ResearchAI.exe. The executable is unsigned. Check its SHA-256 against the build log with `Get-FileHash .\ResearchAI.exe`.
+
+Enter the Gemini API key at the hidden prompt, press Enter, then enter a model ID available on your free tier. The key stays in the running process. Alternatively, create a private .env in %LOCALAPPDATA%\ResearchAI with GEMINI_API_KEY and LLM_MODEL. Never commit this file.
+
+Keep the console open. The workspace opens at http://127.0.0.1:8055/workspace. Press Ctrl+C in the console to stop it after jobs finish. Use one instance at a time.
+
+The executable uses %LOCALAPPDATA%\ResearchAI\data\research.db. It does not alter the source checkout's database. To migrate old history, stop both servers, back up both databases, and copy backend\data\research.db into the new data folder only if the destination has no history you need. This is a replacement, not a merge.
